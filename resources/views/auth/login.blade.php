@@ -50,6 +50,9 @@
                                 <a href="{{ route('dashboard.murid') }}" style="padding:7px 16px; background:#FFF5F5; color:#8B0000; border:1px solid #FFD700; border-radius:20px; font-size:12px; font-weight:700;">
                                     <i class="fa fa-graduation-cap" style="margin-right:4px;"></i>Dashboard Murid
                                 </a>
+                                <a href="{{ route('admin.dashboard') }}" style="padding:7px 16px; background:#FFF8E1; color:#8B0000; border:1px solid #FFD700; border-radius:20px; font-size:12px; font-weight:700;">
+                                    <i class="fa fa-shield" style="margin-right:4px;"></i>Dashboard Admin
+                                </a>
                             </div>
                         </div>
                     </div>

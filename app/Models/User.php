@@ -2,43 +2,48 @@
 
 namespace App\Models;
 
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Laravel\Sanctum\HasApiTokens;
 
 class User extends Authenticatable
 {
     use HasFactory, Notifiable;
 
-    /**
-     * The attributes that are mass assignable.
-     *
-     * @var array<int, string>
-     */
+    protected $primaryKey = 'id_user';
+
     protected $fillable = [
-        'name',
-        'email',
-        'password',
+        'name', 'email', 'password',
+        'role', 'nip', 'nisn', 'jabatan', 'foto', 'is_active',
     ];
 
-    /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var array<int, string>
-     */
+    public function getIdAttribute()
+    {
+        return $this->attributes[$this->getKeyName()] ?? $this->attributes['id_user'] ?? $this->attributes['id'] ?? null;
+    }
+
     protected $hidden = [
         'password',
         'remember_token',
     ];
 
-    /**
-     * The attributes that should be cast.
-     *
-     * @var array<string, string>
-     */
     protected $casts = [
         'email_verified_at' => 'datetime',
+        'is_active'         => 'boolean',
     ];
+
+    // Scopes
+    public function scopeGuru($query)   { return $query->where('role', 'guru'); }
+    public function scopeAdmin($query)  { return $query->where('role', 'admin'); }
+    public function scopeMurid($query)  { return $query->where('role', 'murid'); }
+
+    public function isAdmin() { return $this->role === 'admin'; }
+    public function isGuru()  { return $this->role === 'guru'; }
+    public function isMurid() { return $this->role === 'murid'; }
+
+    // Relasi
+    public function evaluasi()    { return $this->hasMany(Evaluasi::class, 'guru_id'); }
+    public function uploadNilai() { return $this->hasMany(UploadNilai::class, 'guru_id'); }
+    public function nilai()       { return $this->hasMany(Nilai::class, 'guru_id'); }
+    public function arsip()       { return $this->hasMany(Arsip::class, 'diarsip_oleh'); }
 }
