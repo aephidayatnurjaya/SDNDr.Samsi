@@ -2,6 +2,11 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\EvaluasiController;
+use App\Http\Controllers\Admin\NilaiController;
+use App\Http\Controllers\Admin\AbsensiController;
+use App\Http\Controllers\Admin\ArsipController;
 
 /*
 |--------------------------------------------------------------------------
@@ -78,7 +83,7 @@ Route::post('login', function (Request $request) {
     }
 
     if ($role === 'admin' || str_contains($email, 'admin') || str_contains($email, 'kepsek')) {
-        return redirect()->route('home');
+        return redirect()->route('admin.dashboard');
     }
 
     return redirect()->route('dashboard.guru');
@@ -86,17 +91,92 @@ Route::post('login', function (Request $request) {
 
 // Dashboard Guru, Murid & Admin
 Route::get('dashboard/guru', function () {
-    return view('frontend.content.dashboardGuru');
+    $riwayatUpload = \App\Models\UploadNilai::orderBy('created_at', 'desc')->limit(5)->get();
+    return view('frontend.content.dashboardGuru', compact('riwayatUpload'));
 })->name('dashboard.guru');
+
+// Permintaan Guru Minta Upload Nilai ke Admin
+Route::post('guru/minta-upload-nilai', function (Request $request) {
+    $request->validate([
+        'kelas'          => 'required',
+        'mata_pelajaran' => 'required',
+        'semester'       => 'required',
+        'file'           => 'required|file|max:10240|mimes:xlsx,xls,csv,pdf',
+        'catatan_guru'   => 'nullable|string|max:500',
+    ]);
+
+    $file = $request->file('file');
+    $namaFile = $file->getClientOriginalName();
+    $path = $file->store('upload_nilai', 'public');
+    $ukuran = round($file->getSize() / 1024, 0) . ' KB';
+
+    $guruId = auth()->id() ?? \App\Models\User::guru()->first()?->id ?? 1;
+
+    \App\Models\UploadNilai::create([
+        'guru_id'        => $guruId,
+        'kelas'          => $request->kelas,
+        'mata_pelajaran' => $request->mata_pelajaran,
+        'semester'       => $request->semester,
+        'nama_file'      => $namaFile,
+        'path_file'      => $path,
+        'ukuran_file'    => $ukuran,
+        'catatan_guru'   => $request->catatan_guru,
+        'status'         => 'menunggu',
+    ]);
+
+    return redirect()->back()->with('success', 'Permintaan upload nilai berhasil dikirimkan ke Admin untuk diverifikasi!');
+})->name('guru.upload.nilai');
 
 Route::get('dashboard/murid', function () {
     return view('frontend.content.dashboardMurid');
 })->name('dashboard.murid');
 
 Route::get('home', function () {
-    return view('frontend.content.dashboard');
+    return redirect()->route('admin.dashboard');
 })->name('home');
 
 Route::post('logout', function () {
     return redirect()->route('beranda');
 })->name('logout');
+
+// =============================================
+// ADMIN ROUTES (FULL CRUD)
+// =============================================
+Route::prefix('admin')->name('admin.')->group(function () {
+
+    // Dashboard Admin
+    Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+
+    // Form Evaluasi (CRUD)
+    Route::get('evaluasi', [EvaluasiController::class, 'index'])->name('evaluasi');
+    Route::post('evaluasi', [EvaluasiController::class, 'store'])->name('evaluasi.store');
+    Route::put('evaluasi/{id}', [EvaluasiController::class, 'update'])->name('evaluasi.update');
+    Route::delete('evaluasi/{id}', [EvaluasiController::class, 'destroy'])->name('evaluasi.destroy');
+    Route::post('evaluasi/{id}/status', [EvaluasiController::class, 'ubahStatus'])->name('evaluasi.status');
+
+    // Pengelolaan Nilai (CRUD)
+    Route::get('nilai', [NilaiController::class, 'index'])->name('nilai');
+    Route::post('nilai', [NilaiController::class, 'store'])->name('nilai.store');
+    Route::get('nilai/{id}/edit', [NilaiController::class, 'edit'])->name('nilai.edit');
+    Route::put('nilai/{id}', [NilaiController::class, 'update'])->name('nilai.update');
+    Route::delete('nilai/{id}', [NilaiController::class, 'destroy'])->name('nilai.destroy');
+
+    // Upload Nilai dari Guru (Review & CRUD)
+    Route::get('nilai/upload', [NilaiController::class, 'daftarUpload'])->name('nilai.upload');
+    Route::post('nilai/upload/{id}/proses', [NilaiController::class, 'prosesUpload'])->name('nilai.upload.proses');
+    Route::get('nilai/upload/{id}/download', [NilaiController::class, 'downloadUpload'])->name('nilai.upload.download');
+    Route::delete('nilai/upload/{id}', [NilaiController::class, 'destroyUpload'])->name('nilai.upload.destroy');
+
+    // Absensi (CRUD)
+    Route::get('absensi', [AbsensiController::class, 'index'])->name('absensi');
+    Route::post('absensi', [AbsensiController::class, 'store'])->name('absensi.store');
+    Route::put('absensi/{id}', [AbsensiController::class, 'update'])->name('absensi.update');
+    Route::delete('absensi/{id}', [AbsensiController::class, 'destroy'])->name('absensi.destroy');
+
+    // Pengarsipan (CRUD)
+    Route::get('arsip', [ArsipController::class, 'index'])->name('arsip');
+    Route::post('arsip', [ArsipController::class, 'store'])->name('arsip.store');
+    Route::put('arsip/{id}', [ArsipController::class, 'update'])->name('arsip.update');
+    Route::get('arsip/{id}/download', [ArsipController::class, 'download'])->name('arsip.download');
+    Route::delete('arsip/{id}', [ArsipController::class, 'destroy'])->name('arsip.destroy');
+});

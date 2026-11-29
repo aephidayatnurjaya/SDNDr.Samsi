@@ -66,6 +66,13 @@
     <div style="padding:50px 0; background:#FFF5F5;">
         <div class="container">
 
+            @if(session('success'))
+                <div style="background:#e8f5e9; border-left:5px solid #2e7d32; color:#1b5e20; padding:15px 20px; border-radius:10px; margin-bottom:24px; font-weight:600; display:flex; align-items:center; gap:10px;">
+                    <i class="fa fa-check-circle" style="font-size:18px;"></i>
+                    <span>{{ session('success') }}</span>
+                </div>
+            @endif
+
             {{-- Kartu Statistik Ringkas --}}
             <div class="row" style="margin-bottom:30px;">
                 <div class="col-md-3 col-sm-6 col-xs-12">
@@ -143,11 +150,17 @@
 
                     {{-- Tabel Daftar Siswa & Rekap Nilai Kelas VI-A --}}
                     <div style="background:#FFFFFF; border-radius:16px; padding:28px; box-shadow:0 4px 20px rgba(0,0,0,0.06); border-top:4px solid #FFD700; margin-bottom:28px;">
-                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; padding-bottom:12px; border-bottom:2px solid #FFE5E5; flex-wrap:wrap;">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; padding-bottom:12px; border-bottom:2px solid #FFE5E5; flex-wrap:wrap; gap:10px;">
                             <h3 style="font-size:19px; font-weight:800; color:#8B0000; margin:0;">
                                 <i class="fa fa-users" style="margin-right:8px; color:#CC0000;"></i>Rekap Kehadiran &amp; Nilai Siswa (Kelas VI-A)
                             </h3>
-                            <span style="font-size:12px; background:#FFF5F5; color:#CC0000; padding:5px 12px; border-radius:15px; font-weight:700;">Semester Ganjil 2026/2027</span>
+                            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+                                <button type="button" onclick="document.getElementById('modalMintaUpload').style.display='flex';"
+                                        style="display:inline-flex; align-items:center; gap:6px; background:#CC0000; color:#FFFFFF; border:none; padding:7px 16px; border-radius:20px; font-weight:700; font-size:12px; cursor:pointer; transition:all 0.2s;">
+                                    <i class="fa fa-upload"></i> Minta Upload Nilai ke Admin
+                                </button>
+                                <span style="font-size:12px; background:#FFF5F5; color:#CC0000; padding:5px 12px; border-radius:15px; font-weight:700;">Semester Ganjil 2026/2027</span>
+                            </div>
                         </div>
                         <div class="table-responsive">
                             <table class="table table-striped" style="margin-bottom:0;">
@@ -222,6 +235,80 @@
                 </div>
             </div>
 
+        </div>
+    </div>
+
+    {{-- Modal Minta Upload Nilai ke Admin --}}
+    <div id="modalMintaUpload" style="
+        display:none; position:fixed; inset:0; background:rgba(0,0,0,0.55);
+        z-index:99999; align-items:center; justify-content:center;
+    ">
+        <div style="background:#FFFFFF; border-radius:18px; padding:30px; width:100%; max-width:520px; margin:20px; box-shadow:0 20px 50px rgba(0,0,0,0.25);">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; padding-bottom:12px; border-bottom:2px solid #FFE5E5;">
+                <h4 style="margin:0; font-size:18px; font-weight:800; color:#CC0000;">
+                    <i class="fa fa-upload" style="margin-right:8px; color:#FFD700;"></i>Pengajuan Upload Nilai ke Admin
+                </h4>
+                <button type="button" onclick="document.getElementById('modalMintaUpload').style.display='none';"
+                        style="background:none; border:none; font-size:22px; color:#aaa; cursor:pointer;">&times;</button>
+            </div>
+
+            <form action="{{ route('guru.upload.nilai') }}" method="POST" enctype="multipart/form-data">
+                @csrf
+                <div style="margin-bottom:14px;">
+                    <label style="font-size:12px; font-weight:700; color:#555; display:block; margin-bottom:6px;">Kelas *</label>
+                    <select name="kelas" class="form-control" required style="border-radius:8px; border:1px solid #EAEAEA; font-size:13px; height:38px;">
+                        <option value="Kelas VI-A" selected>Kelas VI-A</option>
+                        <option value="Kelas VI-B">Kelas VI-B</option>
+                        <option value="Kelas V-A">Kelas V-A</option>
+                        <option value="Kelas V-B">Kelas V-B</option>
+                        <option value="Kelas IV-A">Kelas IV-A</option>
+                        <option value="Kelas IV-B">Kelas IV-B</option>
+                    </select>
+                </div>
+
+                <div style="margin-bottom:14px;">
+                    <label style="font-size:12px; font-weight:700; color:#555; display:block; margin-bottom:6px;">Mata Pelajaran *</label>
+                    <select name="mata_pelajaran" class="form-control" required style="border-radius:8px; border:1px solid #EAEAEA; font-size:13px; height:38px;">
+                        <option value="Matematika" selected>Matematika</option>
+                        <option value="Bahasa Indonesia">Bahasa Indonesia</option>
+                        <option value="IPAS">IPAS</option>
+                        <option value="Pendidikan Pancasila">Pendidikan Pancasila</option>
+                        <option value="Pendidikan Agama">Pendidikan Agama</option>
+                        <option value="Seni Budaya & Prakarya">Seni Budaya &amp; Prakarya</option>
+                        <option value="PJOK">PJOK</option>
+                    </select>
+                </div>
+
+                <div style="margin-bottom:14px;">
+                    <label style="font-size:12px; font-weight:700; color:#555; display:block; margin-bottom:6px;">Semester / Tahun Ajaran *</label>
+                    <input type="text" name="semester" class="form-control" value="Ganjil 2026/2027" required
+                           style="border-radius:8px; border:1px solid #EAEAEA; font-size:13px;">
+                </div>
+
+                <div style="margin-bottom:14px;">
+                    <label style="font-size:12px; font-weight:700; color:#555; display:block; margin-bottom:6px;">File Berkas Nilai (.xlsx, .xls, .csv, .pdf) *</label>
+                    <input type="file" name="file" class="form-control" required accept=".xlsx,.xls,.csv,.pdf"
+                           style="border-radius:8px; border:1px solid #EAEAEA; font-size:13px; padding:6px 12px;">
+                    <small style="color:#888; font-size:11px;">Maksimal ukuran file 10 MB</small>
+                </div>
+
+                <div style="margin-bottom:20px;">
+                    <label style="font-size:12px; font-weight:700; color:#555; display:block; margin-bottom:6px;">Catatan / Pesan untuk Admin</label>
+                    <textarea name="catatan_guru" rows="3" class="form-control" placeholder="Contoh: Nilai tugas & UTS telah direkap, mohon diverifikasi dan diinput ke rapor..."
+                              style="border-radius:8px; border:1px solid #EAEAEA; font-size:13px;"></textarea>
+                </div>
+
+                <div style="display:flex; justify-content:flex-end; gap:10px;">
+                    <button type="button" onclick="document.getElementById('modalMintaUpload').style.display='none';"
+                            style="padding:9px 18px; background:#F5F5F5; color:#666; border:none; border-radius:8px; font-weight:600; font-size:13px; cursor:pointer;">
+                        Batal
+                    </button>
+                    <button type="submit"
+                            style="padding:9px 20px; background:#CC0000; color:#FFFFFF; border:none; border-radius:8px; font-weight:700; font-size:13px; cursor:pointer;">
+                        <i class="fa fa-paper-plane" style="margin-right:6px;"></i>Kirim ke Admin
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
     @endsection
