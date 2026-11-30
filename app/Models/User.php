@@ -10,16 +10,35 @@ class User extends Authenticatable
 {
     use HasFactory, Notifiable;
 
-    protected $primaryKey = 'id_user';
-
     protected $fillable = [
         'name', 'email', 'password',
         'role', 'nip', 'nisn', 'jabatan', 'foto', 'is_active',
     ];
 
+    /**
+     * Deteksi otomatis kolom primary key tabel users ('id' atau 'id_user').
+     */
+    public static function pkColumn()
+    {
+        static $pk = null;
+        if ($pk === null) {
+            try {
+                $pk = \Illuminate\Support\Facades\Schema::hasColumn('users', 'id_user') ? 'id_user' : 'id';
+            } catch (\Throwable $e) {
+                $pk = 'id';
+            }
+        }
+        return $pk;
+    }
+
+    public function getKeyName()
+    {
+        return self::pkColumn();
+    }
+
     public function getIdAttribute()
     {
-        return $this->attributes[$this->getKeyName()] ?? $this->attributes['id_user'] ?? $this->attributes['id'] ?? null;
+        return $this->attributes['id'] ?? $this->attributes['id_user'] ?? null;
     }
 
     protected $hidden = [

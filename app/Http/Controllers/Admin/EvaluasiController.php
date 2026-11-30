@@ -30,16 +30,18 @@ class EvaluasiController extends Controller
             $totalDisetujui = Evaluasi::where('status', 'disetujui')->count();
             $totalDitolak   = Evaluasi::where('status', 'ditolak')->count();
             $daftarGuru     = User::guru()->where('is_active', true)->orderBy('name')->get();
+            $dbError        = null;
         } catch (\Throwable $e) {
             $daftarEvaluasi = collect();
-            $totalMenunggu  = 3;
-            $totalDisetujui = 2;
-            $totalDitolak   = 1;
+            $totalMenunggu  = 0;
+            $totalDisetujui = 0;
+            $totalDitolak   = 0;
             $daftarGuru     = collect();
+            $dbError        = $e->getMessage();
         }
 
         return view('admin.evaluasi.index', compact(
-            'daftarEvaluasi', 'totalMenunggu', 'totalDisetujui', 'totalDitolak', 'daftarGuru'
+            'daftarEvaluasi', 'totalMenunggu', 'totalDisetujui', 'totalDitolak', 'daftarGuru', 'dbError'
         ));
     }
 
@@ -57,8 +59,17 @@ class EvaluasiController extends Controller
         ]);
 
         try {
+            $pk = User::pkColumn();
+            $guruId = User::where($pk, $request->guru_id)->value($pk)
+                ?? User::guru()->value($pk)
+                ?? User::value($pk);
+
+            if (!$guruId) {
+                return redirect()->back()->withInput()->with('error', 'Data guru di tabel users masih kosong. Jalankan php artisan db:seed terlebih dahulu.');
+            }
+
             Evaluasi::create([
-                'guru_id'        => $request->guru_id,
+                'guru_id'        => $guruId,
                 'kelas'          => $request->kelas,
                 'mata_pelajaran' => $request->mata_pelajaran,
                 'jenis_evaluasi' => $request->jenis_evaluasi,
@@ -67,11 +78,11 @@ class EvaluasiController extends Controller
                 'deskripsi'      => $request->deskripsi,
                 'status'         => 'menunggu',
             ]);
-        } catch (\Throwable $e) {
-            // fallback
-        }
 
-        return redirect()->route('admin.evaluasi')->with('success', 'Formulir evaluasi baru berhasil dibuat.');
+            return redirect()->route('admin.evaluasi')->with('success', 'Formulir evaluasi baru berhasil dibuat.');
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', 'Gagal membuat form evaluasi: ' . $e->getMessage());
+        }
     }
 
     // ── UPDATE: Perbarui Form Evaluasi ────────────────────────
@@ -100,11 +111,11 @@ class EvaluasiController extends Controller
                 'diproses_oleh'  => auth()->id(),
                 'diproses_at'    => now(),
             ]);
-        } catch (\Throwable $e) {
-            // fallback
-        }
 
-        return redirect()->route('admin.evaluasi')->with('success', 'Data evaluasi berhasil diperbarui.');
+            return redirect()->route('admin.evaluasi')->with('success', 'Data evaluasi berhasil diperbarui.');
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', 'Gagal memperbarui evaluasi: ' . $e->getMessage());
+        }
     }
 
     // ── DELETE: Hapus Form Evaluasi ───────────────────────────
@@ -113,11 +124,11 @@ class EvaluasiController extends Controller
         try {
             $evaluasi = Evaluasi::findOrFail($id);
             $evaluasi->delete();
-        } catch (\Throwable $e) {
-            // fallback
-        }
 
-        return redirect()->route('admin.evaluasi')->with('success', 'Form evaluasi berhasil dihapus.');
+            return redirect()->route('admin.evaluasi')->with('success', 'Form evaluasi berhasil dihapus.');
+        } catch (\Throwable $e) {
+            return redirect()->back()->with('error', 'Gagal menghapus evaluasi: ' . $e->getMessage());
+        }
     }
 
     // ── Aksi Cepat: Ubah Status ──────────────────────────────
@@ -136,14 +147,14 @@ class EvaluasiController extends Controller
                 'diproses_oleh' => auth()->id(),
                 'diproses_at'   => now(),
             ]);
+
+            $pesan = $request->status === 'disetujui'
+                ? 'Form evaluasi berhasil disetujui.'
+                : 'Form evaluasi ditolak.';
+
+            return redirect()->route('admin.evaluasi')->with('success', $pesan);
         } catch (\Throwable $e) {
-            // fallback
+            return redirect()->back()->with('error', 'Gagal mengubah status evaluasi: ' . $e->getMessage());
         }
-
-        $pesan = $request->status === 'disetujui'
-            ? 'Form evaluasi berhasil disetujui.'
-            : 'Form evaluasi ditolak.';
-
-        return redirect()->route('admin.evaluasi')->with('success', $pesan);
     }
 }

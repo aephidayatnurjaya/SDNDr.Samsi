@@ -53,12 +53,20 @@ class ArsipController extends Controller
         ]);
 
         try {
+            $pk = \App\Models\User::pkColumn();
+            $adminId = auth()->id()
+                ?? \App\Models\User::admin()->value($pk)
+                ?? \App\Models\User::value($pk);
+
+            if (!$adminId) {
+                return redirect()->back()->withInput()->with('error', 'Data pengguna admin di tabel users masih kosong. Jalankan php artisan db:seed terlebih dahulu.');
+            }
+
             $file     = $request->file('file');
             $namaFile = $file->getClientOriginalName();
             $path     = $file->store('arsip', 'public');
             $ukuran   = $this->formatUkuran($file->getSize());
             $format   = strtoupper($file->getClientOriginalExtension());
-            $adminId  = auth()->id() ?? \App\Models\User::admin()->first()?->id ?? 1;
 
             Arsip::create([
                 'judul'        => $request->judul,
@@ -73,11 +81,11 @@ class ArsipController extends Controller
                 'keterangan'   => $request->keterangan,
                 'diarsip_oleh' => $adminId,
             ]);
-        } catch (\Throwable $e) {
-            // fallback
-        }
 
-        return redirect()->route('admin.arsip')->with('success', 'Dokumen berhasil diarsipkan ke sistem.');
+            return redirect()->route('admin.arsip')->with('success', 'Dokumen berhasil diarsipkan ke sistem.');
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', 'Gagal mengarsipkan dokumen: ' . $e->getMessage());
+        }
     }
 
     // ── UPDATE: Edit Metadata Arsip ───────────────────────────
@@ -102,11 +110,11 @@ class ArsipController extends Controller
                 'tahun_ajaran' => $request->tahun_ajaran,
                 'keterangan'   => $request->keterangan,
             ]);
-        } catch (\Throwable $e) {
-            // fallback
-        }
 
-        return redirect()->route('admin.arsip')->with('success', 'Informasi dokumen arsip berhasil diperbarui.');
+            return redirect()->route('admin.arsip')->with('success', 'Informasi dokumen arsip berhasil diperbarui.');
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', 'Gagal memperbarui arsip: ' . $e->getMessage());
+        }
     }
 
     // ── DOWNLOAD: Unduh Berkas Arsip ──────────────────────────
@@ -125,13 +133,15 @@ class ArsipController extends Controller
     {
         try {
             $arsip = Arsip::findOrFail($id);
-            Storage::disk('public')->delete($arsip->path_file);
+            if ($arsip->path_file) {
+                Storage::disk('public')->delete($arsip->path_file);
+            }
             $arsip->delete();
-        } catch (\Throwable $e) {
-            // fallback
-        }
 
-        return redirect()->route('admin.arsip')->with('success', 'Dokumen arsip berhasil dihapus.');
+            return redirect()->route('admin.arsip')->with('success', 'Dokumen arsip berhasil dihapus.');
+        } catch (\Throwable $e) {
+            return redirect()->back()->with('error', 'Gagal menghapus arsip: ' . $e->getMessage());
+        }
     }
 
     private function formatUkuran($bytes)

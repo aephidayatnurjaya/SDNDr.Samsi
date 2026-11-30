@@ -144,8 +144,14 @@ Route::post('logout', function () {
 // =============================================
 Route::prefix('admin')->name('admin.')->group(function () {
 
-    // Dashboard Admin
+    // Dashboard Admin & CRUD Siswa / Agenda
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
+    Route::post('siswa', [DashboardController::class, 'storeSiswa'])->name('siswa.store');
+    Route::put('siswa/{id}', [DashboardController::class, 'updateSiswa'])->name('siswa.update');
+    Route::delete('siswa/{id}', [DashboardController::class, 'destroySiswa'])->name('siswa.destroy');
+    Route::post('agenda', [DashboardController::class, 'storeAgenda'])->name('agenda.store');
+    Route::put('agenda/{id}', [DashboardController::class, 'updateAgenda'])->name('agenda.update');
+    Route::delete('agenda/{id}', [DashboardController::class, 'destroyAgenda'])->name('agenda.destroy');
 
     // Form Evaluasi (CRUD)
     Route::get('evaluasi', [EvaluasiController::class, 'index'])->name('evaluasi');

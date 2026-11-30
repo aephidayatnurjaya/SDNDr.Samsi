@@ -11,6 +11,7 @@ use App\Models\UploadNilai;
 use App\Models\Evaluasi;
 use App\Models\Arsip;
 use App\Models\Absensi;
+use App\Models\Agenda;
 
 class DatabaseSeeder extends Seeder
 {
@@ -203,6 +204,22 @@ class DatabaseSeeder extends Seeder
                     'diarsip_oleh' => $admin->id,
                     'tahun_ajaran' => '2026/2027',
                 ])
+            );
+        }
+
+        // 7. Data Agenda Mendatang
+        $agendaData = [
+            ['tanggal' => '2026-11-20', 'judul' => 'Rapat Koordinasi Persiapan PAS Ganjil'],
+            ['tanggal' => '2026-11-25', 'judul' => 'Upacara Peringatan Hari Guru Nasional'],
+            ['tanggal' => '2026-11-30', 'judul' => 'Pengumpulan Berkas Evaluasi Semester'],
+            ['tanggal' => '2026-12-15', 'judul' => 'Batas Akhir Input Nilai Rapor Kelas I–VI'],
+            ['tanggal' => '2026-12-20', 'judul' => 'Pembagian Rapor Semester Ganjil'],
+        ];
+
+        foreach ($agendaData as $ag) {
+            Agenda::firstOrCreate(
+                ['judul' => $ag['judul'], 'tanggal' => $ag['tanggal']],
+                ['dibuat_oleh' => $admin->id]
             );
         }
     }

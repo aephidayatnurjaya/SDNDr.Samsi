@@ -9,12 +9,10 @@ class CreateNilaiTable extends Migration
     public function up()
     {
         if (!Schema::hasTable('nilai')) {
-            $userPk = Schema::hasColumn('users', 'id_user') ? 'id_user' : 'id';
-
-            Schema::create('nilai', function (Blueprint $table) use ($userPk) {
+            Schema::create('nilai', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('siswa_id')->constrained('siswa')->onDelete('cascade');
-                $table->foreignId('guru_id')->constrained('users', $userPk)->onDelete('cascade');
+                $table->unsignedBigInteger('guru_id')->index();
                 $table->string('mata_pelajaran');
                 $table->string('kelas');
                 $table->string('semester');
@@ -25,7 +23,7 @@ class CreateNilaiTable extends Migration
                 $table->string('predikat', 2)->nullable();
                 $table->text('catatan')->nullable();
                 $table->enum('status', ['menunggu', 'terverifikasi', 'ditolak'])->default('menunggu');
-                $table->foreignId('verified_by')->nullable()->constrained('users', $userPk)->nullOnDelete();
+                $table->unsignedBigInteger('verified_by')->nullable()->index();
                 $table->timestamp('verified_at')->nullable();
                 $table->timestamps();
             });

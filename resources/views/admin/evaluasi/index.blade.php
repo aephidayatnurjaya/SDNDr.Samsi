@@ -23,21 +23,19 @@
                 'status'        => is_object($ev) ? ucfirst($ev->status) : $ev['status'],
             ];
         }
-    } else {
-        $itemsEvaluasi = [
-            ['raw_id' => 1, 'id' => 'EVL-001', 'guru' => 'Aep Hidayat S.Pd.',    'guru_id' => 1, 'kelas' => 'Kelas VI-A', 'mapel' => 'Matematika',       'jenis' => 'Evaluasi Harian',    'tanggal' => '17 Nov 2026', 'siswa' => 32, 'deskripsi' => 'Evaluasi bab bangun ruang', 'catatan_admin' => '', 'status' => 'Menunggu'],
-            ['raw_id' => 2, 'id' => 'EVL-002', 'guru' => 'Siti Rahayu S.Pd.',    'guru_id' => 1, 'kelas' => 'Kelas V-B',  'mapel' => 'Bahasa Indonesia', 'jenis' => 'Evaluasi UTS',       'tanggal' => '16 Nov 2026', 'siswa' => 30, 'deskripsi' => 'UTS semester ganjil', 'catatan_admin' => '', 'status' => 'Menunggu'],
-            ['raw_id' => 3, 'id' => 'EVL-003', 'guru' => 'Dedi Supriatna M.Pd.', 'guru_id' => 1, 'kelas' => 'Kelas IV-A', 'mapel' => 'IPAS',             'jenis' => 'Evaluasi Projek P5', 'tanggal' => '15 Nov 2026', 'siswa' => 29, 'deskripsi' => 'Projek daur ulang sampah', 'catatan_admin' => '', 'status' => 'Menunggu'],
-            ['raw_id' => 4, 'id' => 'EVL-004', 'guru' => 'Rina Marlina S.Pd.',   'guru_id' => 1, 'kelas' => 'Kelas III-B','mapel' => 'Pendidikan Agama', 'jenis' => 'Evaluasi Harian',    'tanggal' => '14 Nov 2026', 'siswa' => 28, 'deskripsi' => 'Hafalan surat pendek', 'catatan_admin' => 'Sudah bagus', 'status' => 'Disetujui'],
-            ['raw_id' => 5, 'id' => 'EVL-005', 'guru' => 'Hendra Gunawan S.Pd.', 'guru_id' => 1, 'kelas' => 'II-A',      'mapel' => 'SBdP',             'jenis' => 'Evaluasi Harian',    'tanggal' => '12 Nov 2026', 'siswa' => 27, 'deskripsi' => 'Karya kerajinan tangan', 'catatan_admin' => 'Lanjut', 'status' => 'Disetujui'],
-            ['raw_id' => 6, 'id' => 'EVL-006', 'guru' => 'Wulan Permata S.Pd.', 'guru_id' => 1, 'kelas' => 'I-A',       'mapel' => 'Matematika',       'jenis' => 'Evaluasi Harian',    'tanggal' => '10 Nov 2026', 'siswa' => 26, 'deskripsi' => 'Mengenal angka 1-50', 'catatan_admin' => 'Mohon revisi format', 'status' => 'Ditolak'],
-        ];
     }
 
-    $cMenunggu  = isset($totalMenunggu) && $totalMenunggu > 0 ? $totalMenunggu : collect($itemsEvaluasi)->where('status','Menunggu')->count();
-    $cDisetujui = isset($totalDisetujui) && $totalDisetujui > 0 ? $totalDisetujui : collect($itemsEvaluasi)->where('status','Disetujui')->count();
-    $cDitolak   = isset($totalDitolak) && $totalDitolak > 0 ? $totalDitolak : collect($itemsEvaluasi)->where('status','Ditolak')->count();
+    $cMenunggu  = $totalMenunggu ?? collect($itemsEvaluasi)->where('status','Menunggu')->count();
+    $cDisetujui = $totalDisetujui ?? collect($itemsEvaluasi)->where('status','Disetujui')->count();
+    $cDitolak   = $totalDitolak ?? collect($itemsEvaluasi)->where('status','Ditolak')->count();
 @endphp
+
+@if(!empty($dbError))
+<div class="admin-alert danger" style="margin-bottom:16px;">
+    <i class="fa fa-exclamation-triangle" style="color:#c62828; font-size:16px;"></i>
+    <span><strong>Database Evaluasi belum siap:</strong> {{ $dbError }}. Silakan jalankan <code>php artisan migrate</code> dan <code>php artisan db:seed</code>.</span>
+</div>
+@endif
 
 {{-- Page Header --}}
 <div class="page-header-bar">
@@ -139,7 +137,7 @@
                 </tr>
             </thead>
             <tbody>
-                @foreach ($itemsEvaluasi as $eval)
+                @forelse ($itemsEvaluasi as $eval)
                 <tr>
                     <td style="font-weight:700; color:#CC0000; font-size:12px;">{{ $eval['id'] }}</td>
                     <td style="font-weight:600; color:#1a1a1a;">{{ $eval['guru'] }}</td>
@@ -189,7 +187,13 @@
                         @endif
                     </td>
                 </tr>
-                @endforeach
+                @empty
+                <tr>
+                    <td colspan="9" style="text-align:center; padding:28px; color:#888;">
+                        Belum ada data form evaluasi di database. Klik <strong>+ Tambah Form Evaluasi</strong> di kanan atas atau jalankan <code>php artisan migrate</code> dan <code>php artisan db:seed</code>.
+                    </td>
+                </tr>
+                @endforelse
             </tbody>
         </table>
     </div>

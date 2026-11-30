@@ -100,11 +100,11 @@ class AbsensiController extends Controller
                     'dicatat_oleh' => auth()->id(),
                 ]
             );
-        } catch (\Throwable $e) {
-            // fallback
-        }
 
-        return redirect()->route('admin.absensi')->with('success', 'Catatan absensi siswa berhasil disimpan.');
+            return redirect()->route('admin.absensi')->with('success', 'Catatan absensi siswa berhasil disimpan.');
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', 'Gagal menyimpan absensi: ' . $e->getMessage());
+        }
     }
 
     // ── UPDATE: Ubah Absensi ──────────────────────────────────
@@ -121,11 +121,11 @@ class AbsensiController extends Controller
                 'status'     => $request->status,
                 'keterangan' => $request->keterangan,
             ]);
-        } catch (\Throwable $e) {
-            // fallback
-        }
 
-        return redirect()->route('admin.absensi')->with('success', 'Data absensi berhasil diperbarui.');
+            return redirect()->route('admin.absensi')->with('success', 'Data absensi berhasil diperbarui.');
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', 'Gagal memperbarui absensi: ' . $e->getMessage());
+        }
     }
 
     // ── DELETE: Hapus Absensi ─────────────────────────────────
@@ -134,10 +134,10 @@ class AbsensiController extends Controller
         try {
             $absen = Absensi::findOrFail($id);
             $absen->delete();
-        } catch (\Throwable $e) {
-            // fallback
-        }
 
-        return redirect()->route('admin.absensi')->with('success', 'Catatan absensi berhasil dihapus.');
+            return redirect()->route('admin.absensi')->with('success', 'Catatan absensi berhasil dihapus.');
+        } catch (\Throwable $e) {
+            return redirect()->back()->with('error', 'Gagal menghapus absensi: ' . $e->getMessage());
+        }
     }
 }

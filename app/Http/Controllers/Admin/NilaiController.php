@@ -60,7 +60,15 @@ class NilaiController extends Controller
         ]);
 
         try {
-            $guruId = $request->guru_id ?? auth()->id() ?? User::guru()->first()?->id ?? 1;
+            $pk = User::pkColumn();
+            $guruId = $request->guru_id
+                ?? auth()->id()
+                ?? User::guru()->value($pk)
+                ?? User::value($pk);
+
+            if (!$guruId) {
+                return redirect()->back()->withInput()->with('error', 'Data guru di tabel users masih kosong. Jalankan php artisan db:seed terlebih dahulu.');
+            }
 
             Nilai::create([
                 'siswa_id'       => $request->siswa_id,
@@ -76,11 +84,11 @@ class NilaiController extends Controller
                 'verified_by'    => auth()->id(),
                 'verified_at'    => now(),
             ]);
-        } catch (\Throwable $e) {
-            // fallback jika belum terkoneksi db
-        }
 
-        return redirect()->route('admin.nilai')->with('success', 'Data nilai baru berhasil ditambahkan dan diverifikasi.');
+            return redirect()->route('admin.nilai')->with('success', 'Data nilai baru berhasil ditambahkan dan diverifikasi.');
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', 'Gagal menyimpan nilai: ' . $e->getMessage());
+        }
     }
 
     // ── UPDATE: Form edit nilai ───────────────────────────────
@@ -125,11 +133,11 @@ class NilaiController extends Controller
                 'verified_by' => auth()->id(),
                 'verified_at' => now(),
             ]);
-        } catch (\Throwable $e) {
-            // fallback
-        }
 
-        return redirect()->route('admin.nilai')->with('success', 'Nilai siswa berhasil diperbarui dan diverifikasi.');
+            return redirect()->route('admin.nilai')->with('success', 'Nilai siswa berhasil diperbarui dan diverifikasi.');
+        } catch (\Throwable $e) {
+            return redirect()->back()->withInput()->with('error', 'Gagal memperbarui nilai: ' . $e->getMessage());
+        }
     }
 
     // ── DELETE: Hapus data nilai ──────────────────────────────
@@ -138,11 +146,11 @@ class NilaiController extends Controller
         try {
             $nilai = Nilai::findOrFail($id);
             $nilai->delete();
-        } catch (\Throwable $e) {
-            // fallback
-        }
 
-        return redirect()->route('admin.nilai')->with('success', 'Data nilai siswa berhasil dihapus.');
+            return redirect()->route('admin.nilai')->with('success', 'Data nilai siswa berhasil dihapus.');
+        } catch (\Throwable $e) {
+            return redirect()->back()->with('error', 'Gagal menghapus nilai: ' . $e->getMessage());
+        }
     }
 
     // ── Upload Nilai dari Guru (Review & CRUD) ────────────────
@@ -186,15 +194,15 @@ class NilaiController extends Controller
                 'diproses_oleh' => auth()->id(),
                 'diproses_at'   => now(),
             ]);
+
+            $pesan = $request->status === 'diterima'
+                ? 'Permintaan upload nilai berhasil DITERIMA.'
+                : 'Permintaan upload nilai DITOLAK dan dikembalikan ke guru.';
+
+            return redirect()->back()->with('success', $pesan);
         } catch (\Throwable $e) {
-            // fallback
+            return redirect()->back()->with('error', 'Gagal memproses upload nilai: ' . $e->getMessage());
         }
-
-        $pesan = $request->status === 'diterima'
-            ? 'Permintaan upload nilai berhasil DITERIMA.'
-            : 'Permintaan upload nilai DITOLAK dan dikembalikan ke guru.';
-
-        return redirect()->route('admin.nilai.upload')->with('success', $pesan);
     }
 
     public function downloadUpload($id)
@@ -215,10 +223,10 @@ class NilaiController extends Controller
                 Storage::disk('public')->delete($upload->path_file);
             }
             $upload->delete();
-        } catch (\Throwable $e) {
-            // fallback
-        }
 
-        return redirect()->route('admin.nilai.upload')->with('success', 'Riwayat upload nilai berhasil dihapus.');
+            return redirect()->back()->with('success', 'Riwayat upload nilai berhasil dihapus.');
+        } catch (\Throwable $e) {
+            return redirect()->back()->with('error', 'Gagal menghapus riwayat upload: ' . $e->getMessage());
+        }
     }
 }

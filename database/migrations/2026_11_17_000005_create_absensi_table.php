@@ -9,9 +9,7 @@ class CreateAbsensiTable extends Migration
     public function up()
     {
         if (!Schema::hasTable('absensi')) {
-            $userPk = Schema::hasColumn('users', 'id_user') ? 'id_user' : 'id';
-
-            Schema::create('absensi', function (Blueprint $table) use ($userPk) {
+            Schema::create('absensi', function (Blueprint $table) {
                 $table->id();
                 $table->foreignId('siswa_id')->constrained('siswa')->onDelete('cascade');
                 $table->string('kelas');
@@ -20,7 +18,7 @@ class CreateAbsensiTable extends Migration
                 $table->string('semester');
                 $table->enum('status', ['hadir', 'izin', 'sakit', 'alpha'])->default('hadir');
                 $table->text('keterangan')->nullable();
-                $table->foreignId('dicatat_oleh')->nullable()->constrained('users', $userPk)->nullOnDelete();
+                $table->unsignedBigInteger('dicatat_oleh')->nullable()->index();
                 $table->timestamps();
 
                 $table->unique(['siswa_id', 'tanggal']);

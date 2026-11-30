@@ -9,15 +9,11 @@ class CreateUploadNilaiTable extends Migration
     public function up()
     {
         if (!Schema::hasTable('upload_nilai')) {
-            $userPk = Schema::hasColumn('users', 'id_user') ? 'id_user' : 'id';
-
-            Schema::create('upload_nilai', function (Blueprint $table) use ($userPk) {
+            Schema::create('upload_nilai', function (Blueprint $table) {
                 $table->id();
 
                 // Relasi dengan tabel users
-                $table->foreignId('guru_id')
-                    ->constrained('users', $userPk)
-                    ->onDelete('cascade');
+                $table->unsignedBigInteger('guru_id')->index();
 
                 $table->string('kelas');
                 $table->string('mata_pelajaran');
@@ -36,10 +32,7 @@ class CreateUploadNilaiTable extends Migration
                 $table->text('catatan_admin')->nullable();
 
                 // Relasi admin yang memproses upload
-                $table->foreignId('diproses_oleh')
-                    ->nullable()
-                    ->constrained('users', $userPk)
-                    ->nullOnDelete();
+                $table->unsignedBigInteger('diproses_oleh')->nullable()->index();
 
                 $table->timestamp('diproses_at')->nullable();
                 $table->timestamps();
